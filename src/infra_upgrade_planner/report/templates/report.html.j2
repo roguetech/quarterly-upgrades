@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }}</title>
+  <style>{{ css }}</style>
+</head>
+<body>
+
+  <div class="cover">
+    <h1>{{ title }}</h1>
+    <div class="subtitle">Generated {{ generated_at }} · {{ summary.total }} component(s) analysed</div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="num">{{ summary.upgrades }}</div><div class="lbl">Upgrades</div></div>
+    <div class="card"><div class="num">{{ summary.bands.Critical }}</div><div class="lbl">Critical</div></div>
+    <div class="card"><div class="num">{{ summary.bands.High }}</div><div class="lbl">High</div></div>
+    <div class="card"><div class="num">{{ summary.bands.Medium }}</div><div class="lbl">Medium</div></div>
+    <div class="card"><div class="num">{{ summary.up_to_date }}</div><div class="lbl">Up to date</div></div>
+    <div class="card"><div class="num">{{ summary.unknown }}</div><div class="lbl">Unknown</div></div>
+  </div>
+
+  <h2>Summary</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Component</th><th>Type</th><th>Current</th><th>Latest</th>
+        <th class="num">Behind</th><th class="num">Breaking</th><th class="num">Downtime</th><th>Risk</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in findings %}
+      <tr>
+        <td>{{ f.name }}</td>
+        <td>{{ f.kind }}</td>
+        <td><span class="ver-old">{{ f.current }}</span></td>
+        <td>
+          {% if f.latest %}<span class="ver-new">{{ f.latest }}</span>{% else %}—{% endif %}
+        </td>
+        <td class="num">{{ f.versions_behind if f.versions_behind is not none else "—" }}</td>
+        <td class="num">{{ "%.1f"|format(f.breaking) if f.breaking is not none else "—" }}</td>
+        <td class="num">{{ "%.1f"|format(f.downtime) if f.downtime is not none else "—" }}</td>
+        <td>
+          {% if f.status == "unknown" %}<span class="badge unknown">Unknown</span>
+          {% elif f.status == "up_to_date" %}<span class="badge None">Up to date</span>
+          {% else %}<span class="badge {{ f.band }}">{{ f.band }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Details</h2>
+  {% for f in findings %}
+  <div class="finding">
+    <div class="head">
+      <h3>{{ f.name }}
+        {% if f.status == "upgrade" %}
+          <span class="meta">{{ f.current }} <span class="arrow">→</span> {{ f.latest }}</span>
+        {% endif %}
+      </h3>
+      {% if f.status == "unknown" %}<span class="badge unknown">Unknown</span>
+      {% elif f.status == "up_to_date" %}<span class="badge None">Up to date</span>
+      {% else %}<span class="badge {{ f.band }}">{{ f.band }} risk</span>{% endif %}
+    </div>
+    <div class="meta">{{ f.kind }}{% if f.source_url %} · <a href="{{ f.source_url }}">source</a>{% endif %}</div>
+
+    {% if f.status == "unknown" %}
+      <p class="error">Could not analyse: {{ f.error }}</p>
+    {% elif f.status == "up_to_date" %}
+      <p class="uptodate">Running the latest version ({{ f.current }}). No action required.</p>
+    {% else %}
+      <div class="scores">
+        <span><strong>Breaking:</strong> {{ "%.1f"|format(f.breaking) }}/10</span>
+        <span><strong>Downtime:</strong> {{ "%.1f"|format(f.downtime) }}/10</span>
+        <span><strong>Composite:</strong> {{ "%.1f"|format(f.composite) }}/10</span>
+        <span><strong>Versions behind:</strong> {{ f.versions_behind }}</span>
+      </div>
+      {% if f.rationale %}
+      <strong>Why this score</strong>
+      <ul class="rationale">
+        {% for r in f.rationale %}<li>{{ r }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if f.signals %}
+      <strong>Breaking-change signals from release notes</strong>
+      <ul class="signals">
+        {% for s in f.signals %}
+        <li><span class="sig-ver">[{{ s.version }}]</span> {{ s.summary }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if f.changelog %}
+      <strong>Changelog ({{ f.current }} <span class="arrow">→</span> {{ f.latest }}, {{ f.changelog_total }} step{{ "s" if f.changelog_total != 1 }})</strong>
+      {% if f.changelog_omitted %}
+      <div class="meta">{{ f.changelog_omitted }} earlier step(s) omitted; showing the {{ f.changelog|length }} closest to latest.</div>
+      {% endif %}
+      <ul class="changelog">
+        {% for e in f.changelog %}
+        <li>
+          <span class="cl-ver">{{ e.version }}</span>
+          {% if e.date %}<span class="cl-date">{{ e.date }}</span>{% endif %}
+          {% if e.url %}<a href="{{ e.url }}">{{ e.title or "release notes" }}</a>
+          {% elif e.title %}{{ e.title }}{% endif %}
+          {% if e.summary %}<div class="cl-summary">{{ e.summary }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if f.pre_upgrade %}
+      <div class="playbook">
+        <strong>Pre-upgrade steps</strong>
+        <ol class="steps">
+          {% for s in f.pre_upgrade %}<li>{{ s }}</li>{% endfor %}
+        </ol>
+      </div>
+      {% endif %}
+      {% if f.rollback %}
+      <div class="playbook rollback">
+        <strong>Rollback plan</strong>
+        <ol class="steps">
+          {% for s in f.rollback %}<li>{{ s }}</li>{% endfor %}
+        </ol>
+      </div>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <p class="footnote">
+    Scores are heuristic estimates to aid prioritisation, not a guarantee. Breaking and
+    downtime sub-scores are 0–10; composite = 0.6·breaking + 0.4·downtime. Always review
+    upstream upgrade guides before acting.
+  </p>
+
+</body>
+</html>

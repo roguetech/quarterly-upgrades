@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m unittest discover -s tests -t . -v)",
+      "Bash(PYTHONPATH=src python3 -m infra_upgrade_planner.cli check --config config.example.yaml)",
+      "Bash(echo \"EXIT=$?\")",
+      "Bash(PYTHONPATH=src python3 -m infra_upgrade_planner.cli plan -c config.example.yaml -o /tmp/upgrade-report.pdf)",
+      "Bash(PYTHONPATH=src python3 -m infra_upgrade_planner.cli plan -c config.example.yaml -f html -o /tmp/report.html)",
+      "Bash(echo \"html exit=$?\")",
+      "Bash(PYTHONPATH=src python3 -m infra_upgrade_planner.cli plan -c config.example.yaml -f json -o /tmp/report.json)",
+      "Bash(echo \"json exit=$?\")",
+      "Read(//tmp/**)",
+      "Bash(curl -s \"https://endoflife.date/api/amazon-rds-postgresql.json\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(list\\(d[0].keys\\(\\)\\)\\); print\\({k:d[0][k] for k in d[0]}\\)\")",
+      "Bash(curl -s \"https://api.github.com/repos/argoproj/argo-cd/releases?per_page=2\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); r=d[0]; print\\([k for k in \\('tag_name','name','published_at','html_url','prerelease','draft'\\)]\\); print\\({k:r.get\\(k\\) for k in \\('tag_name','name','published_at','html_url'\\)}\\)\")",
+      "Bash(PYTHONPATH=src python3 -m infra_upgrade_planner.cli plan -c config.example.yaml -f json -o /tmp/r.json)",
+      "Bash(python3 -c \"import json; d=json.load\\(open\\('/tmp/r.json'\\)\\); f=[x for x in d['findings'] if x['name']=='prod-eks'][0]; print\\('total:',f['changelog_total']\\); [print\\(' ',e['version'], e['title']\\) for e in f['changelog']]\")",
+      "Bash(python3 -m unittest discover -s tests -t .)",
+      "Bash(PYTHONPATH=src python3 -c ' *)"
+    ]
+  }
+}

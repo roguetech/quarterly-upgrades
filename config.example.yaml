@@ -1,0 +1,44 @@
+# Infra Upgrade Planner — example configuration.
+#
+# `resources` are AWS-managed, version-numbered services discovered live via the
+# AWS APIs (requires boto3 + AWS credentials).
+# `tools` are released on GitHub and discovered via the GitHub Releases API.
+#
+# `current_version` is always the source of truth for what you run today.
+
+aws:
+  region: us-east-1
+  # profile: my-profile        # optional; overrides the default credential chain
+
+resources:
+  - name: prod-eks
+    type: eks
+    cluster_name: prod          # optional; used only for live current-version lookup
+    current_version: "1.33"
+
+  - name: prod-postgres
+    type: rds
+    engine: postgres
+    current_version: "17.1"
+    multi_az: true              # optional; lowers the downtime score
+
+  - name: prod-redis
+    type: elasticache
+    engine: redis
+    current_version: "7.0"
+
+tools:
+  - name: karpenter
+    type: github
+    repo: aws/karpenter-provider-aws
+    current_version: "0.32.1"
+
+  - name: argocd
+    type: github
+    repo: argoproj/argo-cd
+    current_version: "2.8.4"
+
+  - name: fluentbit
+    type: github
+    repo: fluent/fluent-bit
+    current_version: "2.1.8"

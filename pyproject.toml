@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "infra-upgrade-planner"
+version = "0.1.0"
+description = "Research cloud infrastructure and tool upgrades, score them by breaking-change risk and downtime, and generate a PDF report."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Padraig O Ruchain" }]
+dependencies = [
+    "click>=8.0",
+    "PyYAML>=6.0",
+    "requests>=2.28",
+    "Jinja2>=3.1",
+    "packaging>=21.0",
+]
+
+[project.optional-dependencies]
+# boto3 is the preferred AWS source when available; without it, AWS resources
+# are discovered via AWS docs (headless Chrome) + the endoflife.date API.
+aws = ["boto3>=1.28"]
+# PDF rendering. The renderer prefers WeasyPrint when importable and otherwise
+# falls back to headless google-chrome / chromium, so neither is strictly required.
+pdf = ["weasyprint>=60"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+iup = "infra_upgrade_planner.cli:main"
+infra-upgrade-planner = "infra_upgrade_planner.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+infra_upgrade_planner = ["report/templates/*.j2", "report/templates/*.css"]
